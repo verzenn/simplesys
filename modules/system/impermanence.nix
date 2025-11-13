@@ -8,8 +8,6 @@
 
   cfg = config.modules.impermanence;
 in {
-  imports = [inputs.impermanence.nixosModules.impermanence];
-
   config = lib.mkIf config.modules.${moduleName}.enable {
     environment.persistence.${cfg.persistentSubvolume} = {
       hideMounts = true |> lib.mkDefault;
@@ -28,16 +26,23 @@ in {
       ];
     };
 
+    # anything beyond this shouldn't be edited, unless you know what you're doing
     fileSystems = {
       "/nix".neededForBoot = true;
       ${cfg.persistentSubvolume}.neededForBoot = true;
     };
 
     boot.initrd.postDeviceCommands = lib.mkAfter ''
+      if [[ ! -b ${cfg.rootPartition} ]]; then
+        echo "FATAL: The root partition device '${cfg.rootPartition}' does not exist!"
+        echo "This can happen if you changed the 'rootPartition' option after installation or if the disk is not connected."
+        echo "Action required: Correct the 'rootPartition' option or ensure the disk is available."
+        exit 1
+      fi
+
       mkdir -p /mnt
       mount ${cfg.rootPartition} /mnt
 
-      # Runtime assertions to ensure physical disk state matches Nix config.
       if [[ ! -d /mnt${cfg.rootSubvolume} ]]; then
         echo "FATAL: The root subvolume '${cfg.rootSubvolume}' does not exist on disk!"
         echo "This can happen if you changed the 'rootSubvolume' option after installation."
@@ -82,8 +87,6 @@ in {
   options.modules.${moduleName} = {
     enable = lib.mkEnableOption "${moduleName} module";
 
-    # WARNING: INSTALL-TIME CONSTANTS
-    # Changing these after installation requires manual disk operations.
     rootPartition = lib.mkOption {
       type = lib.types.str;
       description = "The root partition";
@@ -105,4 +108,6 @@ in {
       description = "The absolute path of the persistent subvolume";
     };
   };
+
+  imports = [inputs.impermanence.nixosModules.impermanence];
 }

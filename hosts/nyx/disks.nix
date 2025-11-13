@@ -1,3 +1,5 @@
+# WARNING: THIS SHOULDN'T BE EDITED AFTER INITIAL INSTALLATION
+# YOU'D HAVE TO MANUALLY EDIT THE PARTITIONS AND THEN CHANGE THIS CONFIGURATION ACCORDINGLY
 {
   inputs,
   lib,
@@ -9,11 +11,13 @@
 
   cfg = config.modules.impermanence;
 in {
-  # Set the physical root partition for the impermanence module.
-  # WARNING: This is an INSTALL-TIME CONSTANT.
-  modules.impermanence.rootPartition = "${device}-part2";
+  modules.impermanence = {
+    rootPartition = "${device}-part2";
 
-  imports = [inputs.disko.nixosModules.disko];
+    rootSubvolume = "/root";
+    snapshotsSubvolume = "/snapshots";
+    persistentSubvolume = "/persistent";
+  };
 
   disko.devices = {
     disk.main = {
@@ -110,4 +114,6 @@ in {
       };
     };
   };
+
+  imports = [inputs.disko.nixosModules.disko];
 }
